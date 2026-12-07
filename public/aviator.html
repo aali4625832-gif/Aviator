@@ -1,0 +1,2121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aviator — Crash Multiplier Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0b0d12;
+      --bg-header: #10131c;
+      --bg-panel: #141822;
+      --bg-inset: #0b0d12;
+      --bg-control: #222838;
+      --border-hairline: rgba(255, 255, 255, 0.1);
+      --border-soft: rgba(255, 255, 255, 0.06);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --crimson: #e11d48;
+      --crimson-bright: #f43f5e;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --amber: #f59e0b;
+      --amber-hover: #fbbf24;
+      --font-display: 'Barlow Condensed', system-ui, -apple-system, sans-serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    /* Header */
+    .topbar {
+      width: 100%;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 20px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--crimson-bright);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .sound-chip {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 4px 10px;
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .sound-chip:hover {
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .topnav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #cbd5e1;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: inherit;
+      font-size: inherit;
+      font-weight: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s;
+    }
+
+    .nav-btn:hover {
+      color: #ffffff;
+    }
+
+    .balance-readout {
+      color: #34d399;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .btn-topup {
+      background: var(--emerald-dark);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+
+    .btn-topup:hover {
+      background: var(--emerald);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      height: 425px;
+    }
+
+    .sidebar-head {
+      padding: 12px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-control);
+      color: #ffffff;
+    }
+
+    .sidebar-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding: 0 4px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .sidebar-cols {
+      display: grid;
+      grid-template-columns: 1.5fr 0.9fr 0.75fr 1fr;
+      gap: 8px;
+      padding: 8px 14px;
+      font-size: 11px;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .sidebar-cols span:not(:first-child) {
+      text-align: right;
+    }
+
+    .feed-list {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .feed-row {
+      display: grid;
+      grid-template-columns: 1.5fr 0.9fr 0.75fr 1fr;
+      gap: 8px;
+      align-items: center;
+      height: 36px;
+      box-sizing: border-box;
+      padding: 0 14px;
+      font-size: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .feed-row.cashed {
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .feed-row.is-user {
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .feed-row.is-user.cashed {
+      background: rgba(16, 185, 129, 0.16);
+    }
+
+    .player-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .player-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #cbd5e1;
+    }
+
+    .feed-row.is-user .player-name {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .right {
+      text-align: right;
+    }
+
+    /* Stage */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .history-bar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .history-list {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      flex: 1;
+      scrollbar-width: none;
+    }
+
+    .history-list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .history-list.expanded {
+      flex-wrap: wrap;
+    }
+
+    .hist-chip {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 0.15s;
+    }
+
+    .hist-low {
+      background: #111a26;
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.22);
+    }
+
+    .hist-mid {
+      background: #1b182b;
+      color: #c4b5fd;
+      border-color: rgba(139, 92, 246, 0.28);
+    }
+
+    .hist-high {
+      background: #251e12;
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+
+    .expand-btn {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .expand-btn:hover {
+      color: #ffffff;
+    }
+
+    /* Canvas Card */
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 315px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-hairline);
+      background: #0b0d12;
+    }
+
+    #flightCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .round-meta {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    .toast-stack {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: rgba(6, 78, 59, 0.92);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #ecfdf5;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .center-hud {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .wait-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      width: 220px;
+      height: 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid var(--border-hairline);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--crimson);
+      width: 100%;
+    }
+
+    .wait-sec {
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .flew-label {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #fb7185;
+      margin-bottom: 4px;
+    }
+
+    .mult-readout {
+      font-family: var(--font-display);
+      font-size: clamp(3.2rem, 6vw, 5.1rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Dual Bet Consoles */
+    .bet-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .bet-card {
+      background: #1b1c20;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bet-head {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 192px;
+      padding: 2px;
+      background: #0f1013;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 999px;
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: none;
+      color: #8c8f96;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: #2c2d33;
+      color: #ffffff;
+    }
+
+    .bet-body {
+      display: grid;
+      grid-template-columns: 142px 1fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .stake-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 4px 8px;
+      background: #0b0c0e;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+    }
+
+    .step-btn {
+      width: 24px;
+      height: 24px;
+      border: 1px solid #6e7178;
+      border-radius: 999px;
+      background: transparent;
+      color: #a2a5ad;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .step-btn:hover:not(:disabled) {
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+
+    .step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .stake-input-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .stake-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .preset-btn {
+      background: #121317;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      color: #9da1a9;
+      border-radius: 999px;
+      padding: 4px 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .preset-btn.active {
+      background: #25272e;
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .preset-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .cta-btn {
+      border-radius: 16px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 66px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .cta-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .cta-bet {
+      background: #28a828;
+      border: 1px solid rgba(107, 232, 107, 0.72);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 10px rgba(0, 0, 0, 0.4);
+      color: #ffffff;
+    }
+
+    .cta-bet:hover:not(:disabled) {
+      background: #2eb82e;
+    }
+
+    .cta-cancel {
+      background: #d92332;
+      border: 1px solid rgba(255, 122, 133, 0.65);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .cta-cancel:hover {
+      background: #e62e3d;
+    }
+
+    .cta-cashout {
+      background: #e08a14;
+      border: 1px solid rgba(255, 209, 102, 0.75);
+      color: #ffffff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 24px rgba(245, 158, 11, 0.3);
+    }
+
+    .cta-cashout:hover {
+      background: #eb961e;
+    }
+
+    .cta-done {
+      background: #173620;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+      cursor: default;
+    }
+
+    .cta-disabled {
+      background: #25262b;
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      cursor: not-allowed;
+    }
+
+    .cta-main {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      line-height: 1.15;
+    }
+
+    .cta-sub {
+      font-size: 16px;
+      font-weight: 500;
+      opacity: 0.96;
+      margin-top: 2px;
+    }
+
+    .auto-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-hairline);
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .switch-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .switch {
+      width: 36px;
+      height: 20px;
+      border-radius: 999px;
+      background: #334155;
+      border: none;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .switch.on-emerald {
+      background: var(--emerald-dark);
+    }
+
+    .switch.on-amber {
+      background: var(--amber);
+    }
+
+    .switch-knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: #ffffff;
+      transition: transform 0.15s;
+    }
+
+    .switch.on-emerald .switch-knob,
+    .switch.on-amber .switch-knob {
+      transform: translateX(16px);
+    }
+
+    .auto-mult-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      width: 78px;
+    }
+
+    .auto-mult-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      text-align: right;
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 540px;
+      background: var(--bg-panel);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .modal-head h2 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .modal-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.55;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .audit-box {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 10px 12px;
+      word-break: break-all;
+      font-size: 12px;
+    }
+
+    .audit-label {
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+      font-size: 11px;
+    }
+
+    .seed-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .seed-input {
+      flex: 1;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: #ffffff;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .btn-secondary {
+      background: #1e2433;
+      border: 1px solid var(--border-hairline);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        order: 2;
+        height: 360px;
+      }
+      .stage {
+        order: 1;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .bet-grid {
+        grid-template-columns: 1fr;
+      }
+      .bet-body {
+        grid-template-columns: 132px 1fr;
+      }
+      .canvas-wrap {
+        height: 230px;
+      }
+      .hide-sm {
+        display: none;
+      }
+    }
+
+    @keyframes spinProp {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <span class="brand">Aviator</span>
+        <button class="sound-chip" id="toggleSoundBtn" type="button">Sound: On</button>
+      </div>
+      <nav class="topnav">
+        <button class="nav-btn hide-sm" id="openFairBtn" type="button">Provably Fair</button>
+      </nav>
+      <span class="balance-readout tabular" id="balanceEl">₹5,000.00</span>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="all" type="button">All Bets</button>
+          <button class="tab-btn" data-tab="my" type="button">My Bets</button>
+          <button class="tab-btn" data-tab="top" type="button">Top</button>
+        </div>
+        <div class="sidebar-summary tabular" id="sidebarSummary">
+          <span>20 Bets · 0 Cashed</span>
+          <span style="color:#f1f5f9;font-weight:600;">₹0.00</span>
+        </div>
+      </div>
+      <div class="sidebar-cols" id="sidebarCols">
+        <span>Player</span>
+        <span>Bet</span>
+        <span>Mult</span>
+        <span>Cash Out</span>
+      </div>
+      <div class="feed-list" id="feedList"></div>
+    </aside>
+
+    <!-- Flight Stage + Dual Betting Consoles -->
+    <section class="stage">
+      <div class="history-bar">
+        <div class="history-list" id="historyList"></div>
+        <button class="expand-btn" id="expandHistBtn" type="button">More</button>
+      </div>
+
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="flightCanvas"></canvas>
+        <div class="toast-stack" id="toastStack"></div>
+
+        <div class="center-hud" id="centerHud">
+          <svg viewBox="0 0 80 80" width="72" height="72" style="color:#f43f5e;margin-bottom:12px;animation:spinProp 1.1s linear infinite;" fill="none">
+            <path d="M18 22C24 14 32 10 40 10M62 58C56 66 48 70 40 70" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity="0.7" />
+            <path d="M25 28C29 22 34 19 40 19M55 52C51 58 46 61 40 61" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.45" />
+            <path d="M40 35C44 21 47 11 40 11C33 11 36 21 40 35ZM40 45C36 59 33 69 40 69C47 69 44 59 40 45Z" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round" />
+            <circle cx="40" cy="40" r="4.5" stroke="currentColor" stroke-width="2.8" fill="#090B10" />
+          </svg>
+          <div class="wait-label">Waiting for next round</div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bet-grid" id="betGrid"></div>
+    </section>
+  </main>
+
+  <!-- Provably Fair Modal -->
+  <div class="modal-backdrop" id="fairModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Provably Fair Verification</h2>
+        <button class="modal-close" id="closeFairBtn" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>Every crash multiplier is generated deterministically from SHA-256(Server Seed : Client Seed : Nonce). Server seed hash is committed before takeoff.</p>
+        <div class="audit-box">
+          <div class="audit-label">Upcoming Server Seed SHA-256 Commitment</div>
+          <div class="tabular" id="upcomingHashEl">-</div>
+        </div>
+        <div>
+          <div class="audit-label">Your Client Seed</div>
+          <div class="seed-row">
+            <input class="seed-input tabular" id="clientSeedInput" type="text" maxlength="48" />
+            <button class="btn-secondary" id="saveClientSeedBtn" type="button">Save Seed</button>
+          </div>
+        </div>
+        <div id="roundAuditSection" style="display:none;flex-direction:column;gap:10px;border-top:1px solid rgba(255,255,255,0.1);padding-top:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong id="auditRoundTitle">Round Audit</strong>
+            <strong class="tabular" id="auditCrashMult" style="color:#fb7185;">-</strong>
+          </div>
+          <div class="audit-box">
+            <div class="audit-label">Revealed Server Seed</div>
+            <div class="tabular" id="auditServerSeed">-</div>
+          </div>
+          <div class="audit-box">
+            <div class="audit-label">Combined SHA-256 Digest</div>
+            <div class="tabular" id="auditDigest">-</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Pure-JS SHA-256 fallback so file:// works seamlessly offline ---
+      function sha256Sync(ascii) {
+        function rightRotate(value, amount) {
+          return (value >>> amount) | (value << (32 - amount));
+        }
+        const mathPow = Math.pow;
+        const maxWord = mathPow(2, 32);
+        let result = '';
+        const words = [];
+        const asciiBitLength = ascii.length * 8;
+        const hash = [];
+        const k = [];
+        let primeCounter = 0;
+        const isComposite = {};
+        for (let candidate = 2; primeCounter < 64; candidate++) {
+          if (!isComposite[candidate]) {
+            for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+            hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+            k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+          }
+        }
+        ascii += '\x80';
+        while ((ascii.length % 64) - 56) ascii += '\x00';
+        for (let i = 0; i < ascii.length; i++) {
+          const j = ascii.charCodeAt(i);
+          words[i >> 2] |= j << (((3 - i) % 4) * 8);
+        }
+        words[words.length] = (asciiBitLength / maxWord) | 0;
+        words[words.length] = asciiBitLength;
+        for (let j = 0; j < words.length;) {
+          const w = words.slice(j, (j += 16));
+          const oldHash = hash.slice(0);
+          for (let i = 0; i < 64; i++) {
+            const w15 = w[i - 15], w2 = w[i - 2];
+            const a = hash[0], e = hash[4];
+            const temp1 =
+              hash[7] +
+              (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+              ((e & hash[5]) ^ (~e & hash[6])) +
+              k[i] +
+              (w[i] =
+                i < 16
+                  ? w[i]
+                  : (w[i - 16] +
+                      (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+                      w[i - 7] +
+                      (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
+                    0);
+            const temp2 =
+              (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+              ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+            hash.unshift((temp1 + temp2) | 0);
+            hash[4] = (hash[4] + temp1) | 0;
+            hash.pop();
+          }
+          for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+        }
+        for (let i = 0; i < 8; i++) {
+          for (let j = 3; j + 1; j--) {
+            const b = (hash[i] >> (j * 8)) & 255;
+            result += (b < 16 ? '0' : '') + b.toString(16);
+          }
+        }
+        return result;
+      }
+
+      function randomHex(bytes) {
+        const arr = new Uint8Array(bytes || 32);
+        if (window.crypto && window.crypto.getRandomValues) {
+          window.crypto.getRandomValues(arr);
+        } else {
+          for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+        }
+        return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      function computeCrash(serverSeed, clientSeed, nonce) {
+        const combinedHash = sha256Sync(serverSeed + ':' + clientSeed + ':' + nonce);
+        const edgeCheck = parseInt(combinedHash.slice(0, 8), 16);
+        if (edgeCheck % 33 === 0) return { crashPoint: 1.0, combinedHash };
+        const intVal = parseInt(combinedHash.slice(8, 21), 16);
+        const r = intVal / Math.pow(2, 52);
+        const raw = 0.99 / (1 - r);
+        const crashPoint = Math.min(1000, Math.max(1.01, Math.floor(raw * 100) / 100));
+        return { crashPoint, combinedHash };
+      }
+
+      function multAt(sec) {
+        return sec <= 0 ? 1.0 : Math.max(1.0, Math.exp(0.068 * sec));
+      }
+
+      function timeForMult(m) {
+        return m <= 1.0 ? 0 : Math.log(m) / 0.068;
+      }
+
+      // --- Web Audio + Aviator MP3 Soundtrack ---
+      const sound = {
+        audio: null,
+        ctx: null,
+        muted: false,
+        ensureAudio() {
+          if (!this.audio) {
+            const el = new Audio('/assets/aistudio/u_o0a9yfwhsr-aviator-music-394813_5db91892.mp3');
+            el.loop = true;
+            el.preload = 'auto';
+            el.volume = 0.6;
+            this.audio = el;
+          }
+          return this.audio;
+        },
+        ensure() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          return this.ctx;
+        },
+        unlockAndStart() {
+          if (this.muted) return;
+          const el = this.ensureAudio();
+          if (el && el.paused) {
+            el.muted = false;
+            el.play().catch(() => {});
+          }
+          this.ensure();
+        },
+        startMusic() {
+          if (this.muted) return;
+          const el = this.ensureAudio();
+          if (el && el.paused) {
+            el.muted = false;
+            el.play().catch(() => {});
+          }
+        },
+        stopMusic() {
+          if (this.audio) this.audio.pause();
+        },
+        takeoff() {},
+        crash() {
+          if (this.muted) return;
+          const ctx = this.ensure();
+          if (!ctx) return;
+
+          if (this.audio && !this.audio.paused) {
+            const el = this.audio;
+            el.volume = 0.25;
+            setTimeout(() => { if (!this.muted) el.volume = 0.6; }, 750);
+          }
+
+          const now = ctx.currentTime, dur = 0.78;
+          const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+          const src = ctx.createBufferSource(); src.buffer = buf;
+          const f = ctx.createBiquadFilter(); f.type = 'bandpass';
+          f.frequency.setValueAtTime(1450, now); f.frequency.exponentialRampToValueAtTime(150, now + dur); f.Q.value = 1.25;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.32, now + 0.08); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          src.connect(f); f.connect(g); g.connect(ctx.destination);
+          src.start(now); src.stop(now + dur + 0.03);
+
+          const eo = ctx.createOscillator();
+          const ef = ctx.createBiquadFilter();
+          const eg = ctx.createGain();
+          eo.type = 'sawtooth';
+          eo.frequency.setValueAtTime(240, now); eo.frequency.exponentialRampToValueAtTime(62, now + 0.68);
+          ef.type = 'lowpass';
+          ef.frequency.setValueAtTime(520, now); ef.frequency.exponentialRampToValueAtTime(110, now + 0.68);
+          eg.gain.setValueAtTime(0.001, now); eg.gain.linearRampToValueAtTime(0.16, now + 0.06); eg.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+          eo.connect(ef); ef.connect(eg); eg.connect(ctx.destination);
+          eo.start(now); eo.stop(now + 0.72);
+        }
+      };
+
+      // --- State ---
+      const WAIT_SEC = 10.0;
+      const CRASH_PAUSE = 2600;
+      const MASK_PREFIXES = [
+        'a','r','v','s','k','m','p','d','n','t','z','h','b','g','j','l',
+        'ra','vi','ak','sa','ro','pr','an','ka','de','ma','ni','su','ar','ha'
+      ];
+      const HANDLE_ROOTS = [
+        'rahul','vikram','rohan','arjun','kiran','deepak','aman','kabir',
+        'priya','neha','zoya','sasha','anita','maya','riya','tara',
+        'king','lucky','pilot','boss','flyer','ace','tiger','falcon',
+        'dev','omar','tariq','lucas','elena','liam','noah','sidd'
+      ];
+      const COLORS = ['#e11d48','#2563eb','#059669','#d97706','#7c3aed','#0891b2','#db2777','#4f46e5','#0d9488','#ea580c'];
+      const SMALL_STAKES = [10, 10, 15, 20, 20, 25, 30, 40, 50, 50, 75, 100, 100, 150];
+
+      const state = {
+        balance: Number(localStorage.getItem('aviator_sa_bal')) || 5000,
+        phase: 'WAITING',
+        roundId: 1042,
+        multiplier: 1.0,
+        elapsedSec: 0,
+        crashElapsedSec: 0,
+        crashAnimStart: 0,
+        countdownSec: WAIT_SEC,
+        clientSeed: localStorage.getItem('aviator_sa_seed') || 'pilot-7f3a9c2e',
+        upcomingSeed: null,
+        activeTab: 'all',
+        expandHistory: false,
+        history: [],
+        myBets: JSON.parse(localStorage.getItem('aviator_sa_my') || '[]'),
+        livePlayers: [],
+        fullRoster: [],
+        revealedCount: 0,
+        particles: [],
+        slots: [
+          { id: 1, mode: 'bet', stake: 10, autoBet: false, autoCash: false, autoMult: 2.0, status: 'idle', activeStake: 0, cashMult: null, payout: null },
+          { id: 2, mode: 'bet', stake: 10, autoBet: false, autoCash: false, autoMult: 2.0, status: 'idle', activeStake: 0, cashMult: null, payout: null }
+        ]
+      };
+
+      function saveBalance() {
+        localStorage.setItem('aviator_sa_bal', String(state.balance));
+        document.getElementById('balanceEl').textContent =
+          '₹' + state.balance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function saveMyBets() {
+        localStorage.setItem('aviator_sa_my', JSON.stringify(state.myBets.slice(0, 50)));
+      }
+
+      function seededRng(seed) {
+        let t = seed >>> 0;
+        return () => {
+          t += 0x6d2b79f5;
+          let r = Math.imul(t ^ (t >>> 15), 1 | t);
+          r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+          return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function makeRealisticUser(rng) {
+        if (rng() < 0.65) {
+          const prefix = MASK_PREFIXES[Math.floor(rng() * MASK_PREFIXES.length)];
+          const suffix = rng() < 0.45 ? String(Math.floor(rng() * 10)) : String(10 + Math.floor(rng() * 90));
+          return {
+            name: prefix + '***' + suffix,
+            initials: (prefix[0] + (prefix[1] || suffix[0])).toUpperCase()
+          };
+        }
+        const root = HANDLE_ROOTS[Math.floor(rng() * HANDLE_ROOTS.length)];
+        const sep = rng() < 0.35 ? '_' : rng() < 0.65 ? '' : '.';
+        const num = rng() < 0.5 ? String(Math.floor(1 + rng() * 99)).padStart(2, '0') : String(100 + Math.floor(rng() * 899));
+        const styled = rng() < 0.4 ? root[0].toUpperCase() + root.slice(1) : root;
+        return {
+          name: styled + sep + num,
+          initials: root.slice(0, 2).toUpperCase()
+        };
+      }
+
+      function makeRealisticStake(rng) {
+        const bucket = rng();
+        if (bucket < 0.87) return SMALL_STAKES[Math.floor(rng() * SMALL_STAKES.length)];
+        if (bucket < 0.97) return Math.round((150 + rng() * 600) / 50) * 50;
+        if (bucket < 0.993) return Math.round((800 + rng() * 2200) / 100) * 100;
+        return Math.round((3500 + rng() * 7000) / 500) * 500;
+      }
+
+      function generatePlayers(rid) {
+        const rng = seededRng(rid * 2654435761 + Math.floor(Math.random() * 100000));
+        const count = 5800 + Math.floor(rng() * 3401);
+        const list = new Array(count);
+        let totalStake = 0;
+        for (let i = 0; i < count; i++) {
+          const u = makeRealisticUser(rng);
+          const stake = makeRealisticStake(rng);
+          totalStake += stake;
+          const roll = rng();
+          let target = 1.45;
+          if (roll < 0.38) target = Number((1.05 + roll * 1.45).toFixed(2));
+          else if (roll < 0.80) target = Number((1.6 + (roll - 0.38) * 4.5).toFixed(2));
+          else if (roll < 0.95) target = Number((3.5 + (roll - 0.80) * 19).toFixed(2));
+          else target = Number((7.0 + (roll - 0.95) * 130).toFixed(2));
+          list[i] = {
+            id: 'sim-' + rid + '-' + i,
+            name: u.name,
+            initials: u.initials,
+            color: COLORS[Math.floor(rng() * COLORS.length)],
+            stake,
+            target,
+            cashedAt: null,
+            payout: null,
+            isUser: false
+          };
+        }
+        let guard = 0;
+        while (totalStake > 1480000 && guard < count) {
+          const pick = Math.floor(rng() * count);
+          if (list[pick].stake > 500) {
+            const replacement = SMALL_STAKES[Math.floor(rng() * SMALL_STAKES.length)];
+            totalStake -= list[pick].stake - replacement;
+            list[pick].stake = replacement;
+          }
+          guard++;
+        }
+        guard = 0;
+        while (totalStake < 1020000 && guard < count) {
+          const pick = Math.floor(rng() * count);
+          if (list[pick].stake <= 150) {
+            const upgrade = Math.round((600 + rng() * 2400) / 100) * 100;
+            totalStake += upgrade - list[pick].stake;
+            list[pick].stake = upgrade;
+          }
+          guard++;
+        }
+        let bigPlaced = 0;
+        for (let i = 10; i < count && bigPlaced < 2; i++) {
+          if (list[i].stake >= 3500) {
+            const swapIdx = 1 + Math.floor(rng() * 7);
+            if (list[swapIdx].stake < 1000) {
+              const tmp = list[swapIdx];
+              list[swapIdx] = list[i];
+              list[i] = tmp;
+              bigPlaced++;
+            }
+          }
+        }
+        return list;
+      }
+
+      function prepareSeed(rid) {
+        const sSeed = randomHex(32);
+        const sHash = sha256Sync(sSeed);
+        const { crashPoint, combinedHash } = computeCrash(sSeed, state.clientSeed, rid);
+        state.upcomingSeed = { sSeed, sHash, crashPoint, combinedHash, nonce: rid };
+        document.getElementById('upcomingHashEl').textContent = sHash;
+      }
+
+      // Seed initial history
+      for (let i = 0; i < 16; i++) {
+        const rid = 1026 + i;
+        const sSeed = randomHex(32);
+        const sHash = sha256Sync(sSeed);
+        const { crashPoint, combinedHash } = computeCrash(sSeed, state.clientSeed, rid);
+        state.history.unshift({ id: rid, crashPoint, sSeed, sHash, clientSeed: state.clientSeed, nonce: rid, combinedHash });
+      }
+
+      // --- UI Rendering ---
+      function renderHistory() {
+        const list = document.getElementById('historyList');
+        list.className = 'history-list' + (state.expandHistory ? ' expanded' : '');
+        const items = state.history.slice(0, state.expandHistory ? 32 : 16);
+        list.innerHTML = '';
+        items.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'hist-chip tabular ' + (item.crashPoint >= 10 ? 'hist-high' : item.crashPoint >= 2 ? 'hist-mid' : 'hist-low');
+          btn.textContent = item.crashPoint.toFixed(2) + 'x';
+          btn.onclick = () => openFairModal(item);
+          list.appendChild(btn);
+        });
+      }
+
+      const FEED_ROW_HEIGHT = 36;
+      const FEED_OVERSCAN = 8;
+
+      function renderVirtualAllRows() {
+        const feedEl = document.getElementById('feedList');
+        const list = state.livePlayers;
+        const totalHeight = list.length * FEED_ROW_HEIGHT;
+        const scrollTop = feedEl.scrollTop || 0;
+        const viewH = feedEl.clientHeight || 400;
+        const startIdx = Math.max(0, Math.floor(scrollTop / FEED_ROW_HEIGHT) - FEED_OVERSCAN);
+        const endIdx = Math.min(list.length, startIdx + Math.ceil(viewH / FEED_ROW_HEIGHT) + FEED_OVERSCAN * 2);
+
+        let rowsHtml = '';
+        for (let i = startIdx; i < endIdx; i++) {
+          const p = list[i];
+          const hasC = p.cashedAt !== null;
+          const cls = 'feed-row' + (p.isUser ? ' is-user' : '') + (hasC ? ' cashed' : '');
+          const multColor = hasC ? (p.cashedAt >= 10 ? '#fbbf24' : p.cashedAt >= 2 ? '#c4b5fd' : '#7dd3fc') : '#475569';
+          rowsHtml += `<div class="${cls}">
+            <div class="player-cell">
+              <span class="avatar" style="background:${p.color}">${p.initials}</span>
+              <span class="player-name">${p.name}</span>
+            </div>
+            <span class="right tabular" style="color:#cbd5e1;">₹${p.stake.toLocaleString('en-IN')}</span>
+            <span class="right tabular" style="font-weight:600;color:${multColor};">${hasC ? p.cashedAt.toFixed(2) + 'x' : '-'}</span>
+            <span class="right tabular" style="font-weight:600;color:${hasC ? '#34d399' : '#475569'};">${hasC ? '₹' + p.payout.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}</span>
+          </div>`;
+        }
+
+        let spacer = feedEl.firstElementChild;
+        if (!spacer || spacer.id !== 'virtualSpacer') {
+          feedEl.innerHTML = `<div id="virtualSpacer" style="position:relative;height:${totalHeight}px;"><div id="virtualWindow" style="position:absolute;top:${startIdx * FEED_ROW_HEIGHT}px;left:0;right:0;"></div></div>`;
+          spacer = feedEl.firstElementChild;
+        } else {
+          spacer.style.height = totalHeight + 'px';
+        }
+        const winEl = document.getElementById('virtualWindow');
+        if (winEl) {
+          winEl.style.top = (startIdx * FEED_ROW_HEIGHT) + 'px';
+          winEl.innerHTML = rowsHtml;
+        }
+      }
+
+      function renderFeed() {
+        const feedEl = document.getElementById('feedList');
+        const summaryEl = document.getElementById('sidebarSummary');
+        const colsEl = document.getElementById('sidebarCols');
+
+        if (state.activeTab === 'all') {
+          colsEl.style.display = 'grid';
+          colsEl.innerHTML = '<span>Player</span><span>Bet</span><span>Mult</span><span>Cash Out</span>';
+          let total = 0;
+          let cashed = 0;
+          for (let i = 0; i < state.livePlayers.length; i++) {
+            total += state.livePlayers[i].stake;
+            if (state.livePlayers[i].cashedAt !== null) cashed++;
+          }
+          summaryEl.innerHTML = `<span>${state.livePlayers.length.toLocaleString('en-IN')} Bets · ${cashed.toLocaleString('en-IN')} Cashed</span><span style="color:#f1f5f9;font-weight:600;">₹${total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
+          renderVirtualAllRows();
+        } else if (state.activeTab === 'my') {
+          colsEl.style.display = 'grid';
+          colsEl.innerHTML = '<span>Round</span><span>Stake</span><span>Result</span><span>Payout</span>';
+          const wins = state.myBets.filter((b) => b.won).length;
+          summaryEl.innerHTML = `<span>${state.myBets.length} Rounds Played</span><span>${wins} Wins</span>`;
+
+          if (state.myBets.length === 0) {
+            feedEl.innerHTML = '<div style="padding:40px 16px;text-align:center;color:#64748b;font-size:12px;">No bets placed yet.</div>';
+          } else {
+            feedEl.innerHTML = state.myBets.map((b) => `
+              <div class="feed-row ${b.won ? 'cashed' : ''}">
+                <span class="tabular" style="color:#e2e8f0;">#${b.roundId}</span>
+                <span class="right tabular" style="color:#cbd5e1;">₹${b.stake.toFixed(2)}</span>
+                <span class="right tabular" style="font-weight:600;color:${b.won ? '#34d399' : '#fb7185'};">${(b.won ? b.cashedOutAt : b.crashPoint).toFixed(2)}x</span>
+                <span class="right tabular" style="font-weight:600;color:${b.won ? '#34d399' : '#64748b'};">${b.won ? '+₹' + b.payout.toFixed(2) : '-₹' + b.stake.toFixed(2)}</span>
+              </div>
+            `).join('');
+          }
+        } else {
+          colsEl.style.display = 'none';
+          const top = [...state.history].sort((a, b) => b.crashPoint - a.crashPoint).slice(0, 15);
+          summaryEl.innerHTML = `<span>Session High Multipliers</span><span>${top.length} Recorded</span>`;
+          feedEl.innerHTML = top.map((r) => `
+            <div class="feed-row" style="grid-template-columns:1fr 1fr;cursor:pointer;" onclick="window.__inspectRound(${r.id})">
+              <span class="tabular" style="color:#94a3b8;">Round #${r.id}</span>
+              <span class="right tabular" style="font-weight:700;color:${r.crashPoint >= 10 ? '#fbbf24' : r.crashPoint >= 2 ? '#c4b5fd' : '#7dd3fc'};">${r.crashPoint.toFixed(2)}x</span>
+            </div>
+          `).join('');
+        }
+      }
+
+      window.__inspectRound = function (rid) {
+        const found = state.history.find((r) => r.id === rid);
+        if (found) openFairModal(found);
+      };
+
+      function getCtaState(slot) {
+        if (slot.status === 'active' && state.phase === 'FLYING') {
+          return { cls: 'cta-cashout', main: 'CASH OUT', sub: (slot.activeStake * state.multiplier).toFixed(2) + ' INR', disabled: false };
+        }
+        if (slot.status === 'queued') {
+          return { cls: 'cta-cancel', main: 'CANCEL', sub: state.phase === 'WAITING' ? slot.activeStake.toFixed(2) + ' INR' : 'Waiting for next round', disabled: false };
+        }
+        if (slot.status === 'cashed_out' && state.phase === 'FLYING') {
+          return { cls: 'cta-done', main: 'CASHED OUT', sub: '+' + slot.payout.toFixed(2) + ' INR', disabled: true };
+        }
+        if (state.balance < slot.stake) {
+          return { cls: 'cta-disabled', main: 'LOW BALANCE', sub: slot.stake.toFixed(2) + ' INR', disabled: true };
+        }
+        return { cls: 'cta-bet', main: 'BET', sub: slot.stake.toFixed(2) + ' INR', disabled: false };
+      }
+
+      function renderBetPanels() {
+        const grid = document.getElementById('betGrid');
+        grid.innerHTML = state.slots.map((slot) => {
+          const locked = slot.status === 'queued' || slot.status === 'active';
+          const cta = getCtaState(slot);
+          return `
+            <div class="bet-card">
+              <div class="bet-head">
+                <div class="mode-switch">
+                  <button class="mode-btn ${slot.mode === 'bet' ? 'active' : ''}" data-action="mode" data-slot="${slot.id}" data-val="bet" type="button">Bet</button>
+                  <button class="mode-btn ${slot.mode === 'auto' ? 'active' : ''}" data-action="mode" data-slot="${slot.id}" data-val="auto" type="button">Auto</button>
+                </div>
+              </div>
+              <div class="bet-body">
+                <div class="stake-col">
+                  <div class="stepper">
+                    <button class="step-btn" data-action="step" data-slot="${slot.id}" data-delta="-1" ${locked || slot.stake <= 1 ? 'disabled' : ''} type="button">&minus;</button>
+                    <div class="stake-input-wrap">
+                      <input class="stake-input tabular" data-action="stakeInput" data-slot="${slot.id}" type="number" min="1" value="${slot.stake.toFixed(2)}" ${locked ? 'disabled' : ''} />
+                    </div>
+                    <button class="step-btn" data-action="step" data-slot="${slot.id}" data-delta="1" ${locked ? 'disabled' : ''} type="button">+</button>
+                  </div>
+                  <div class="presets">
+                    ${[10, 50, 100, 500].map((amt) => `
+                      <button class="preset-btn tabular ${slot.stake === amt ? 'active' : ''}" data-action="preset" data-slot="${slot.id}" data-val="${amt}" ${locked ? 'disabled' : ''} type="button">${amt.toFixed(2)}</button>
+                    `).join('')}
+                  </div>
+                </div>
+                <button class="cta-btn ${cta.cls}" id="ctaBtn${slot.id}" data-action="cta" data-slot="${slot.id}" ${cta.disabled ? 'disabled' : ''} type="button">
+                  <span class="cta-main" id="ctaMain${slot.id}">${cta.main}</span>
+                  <span class="cta-sub tabular" id="ctaSub${slot.id}">${cta.sub}</span>
+                </button>
+              </div>
+              ${slot.mode === 'auto' ? `
+                <div class="auto-row">
+                  <label class="switch-wrap">
+                    <button class="switch ${slot.autoBet ? 'on-emerald' : ''}" data-action="toggleAutoBet" data-slot="${slot.id}" type="button"><span class="switch-knob"></span></button>
+                    <span>Auto Bet</span>
+                  </label>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <label class="switch-wrap">
+                      <button class="switch ${slot.autoCash ? 'on-amber' : ''}" data-action="toggleAutoCash" data-slot="${slot.id}" type="button"><span class="switch-knob"></span></button>
+                      <span>Auto Cash Out</span>
+                    </label>
+                    <div class="auto-mult-box">
+                      <input class="auto-mult-input tabular" data-action="autoMultInput" data-slot="${slot.id}" type="text" inputmode="decimal" value="${slot.autoMult.toFixed(2)}" ${slot.autoCash ? '' : 'disabled'} />
+                      <span class="tabular" style="color:#64748b;">x</span>
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      function updateLiveCashoutLabels() {
+        state.slots.forEach((slot) => {
+          if (slot.status === 'active' && state.phase === 'FLYING') {
+            const subEl = document.getElementById('ctaSub' + slot.id);
+            if (subEl) subEl.textContent = (slot.activeStake * state.multiplier).toFixed(2) + ' INR';
+          }
+        });
+      }
+
+      function showToast(slotId, mult, payout) {
+        const stack = document.getElementById('toastStack');
+        const el = document.createElement('div');
+        el.className = 'toast tabular';
+        el.innerHTML = `<span style="color:#6ee7b7;">Bet ${slotId} cashed out</span><span>${mult.toFixed(2)}x</span><span style="color:#34d399;">+₹${payout.toFixed(2)}</span>`;
+        stack.appendChild(el);
+        setTimeout(() => el.remove(), 2600);
+      }
+
+      // --- Game Actions ---
+      function placeBet(slot) {
+        if (slot.status !== 'idle' && slot.status !== 'cashed_out') return;
+        if (state.balance < slot.stake) return;
+        state.balance = Math.round((state.balance - slot.stake) * 100) / 100;
+        slot.status = 'queued';
+        slot.activeStake = slot.stake;
+        slot.cashMult = null;
+        slot.payout = null;
+        saveBalance();
+        if (state.phase === 'WAITING') syncUserFeedRow(slot);
+        renderBetPanels();
+      }
+
+      function cancelBet(slot) {
+        if (slot.status !== 'queued') return;
+        state.balance = Math.round((state.balance + slot.activeStake) * 100) / 100;
+        slot.status = 'idle';
+        slot.activeStake = 0;
+        saveBalance();
+        state.livePlayers = state.livePlayers.filter((p) => p.id !== 'user-' + slot.id);
+        renderFeed();
+        renderBetPanels();
+      }
+
+      function cashOut(slot, exactMult) {
+        if (slot.status !== 'active' || state.phase !== 'FLYING') return;
+        const m = Math.max(1.01, Math.floor(exactMult * 100) / 100);
+        const payout = Math.round(slot.activeStake * m * 100) / 100;
+        state.balance = Math.round((state.balance + payout) * 100) / 100;
+        slot.status = 'cashed_out';
+        slot.cashMult = m;
+        slot.payout = payout;
+        saveBalance();
+        syncUserFeedRow(slot);
+        showToast(slot.id, m, payout);
+        state.myBets.unshift({
+          roundId: state.roundId,
+          stake: slot.activeStake,
+          cashedOutAt: m,
+          crashPoint: m,
+          payout,
+          won: true
+        });
+        saveMyBets();
+        renderBetPanels();
+      }
+
+      function syncUserFeedRow(slot) {
+        const id = 'user-' + slot.id;
+        state.livePlayers = state.livePlayers.filter((p) => p.id !== id);
+        state.livePlayers.unshift({
+          id,
+          name: 'You (Bet ' + slot.id + ')',
+          initials: 'YOU',
+          color: '#e11d48',
+          stake: slot.activeStake,
+          target: 999,
+          cashedAt: slot.cashMult,
+          payout: slot.payout,
+          isUser: true
+        });
+        renderFeed();
+      }
+
+      // --- Canvas Renderer ---
+      const canvas = document.getElementById('flightCanvas');
+      const wrap = document.getElementById('canvasWrap');
+      let cWidth = wrap.clientWidth;
+      let cHeight = wrap.clientHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resizeCanvas() {
+        cWidth = wrap.clientWidth;
+        cHeight = wrap.clientHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(cWidth * dpr));
+        canvas.height = Math.max(1, Math.floor(cHeight * dpr));
+      }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      function drawAircraft(ctx, x, y, angle, propPhase, scale) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.scale(scale, scale);
+
+        const red = '#EF4444';
+        const darkRed = '#B91C1C';
+        const darkCutout = '#090B10';
+
+        ctx.fillStyle = red;
+        ctx.beginPath();
+        ctx.moveTo(-34, -2); ctx.lineTo(-42, -20); ctx.lineTo(-28, -20); ctx.lineTo(-18, -4);
+        ctx.closePath(); ctx.fill();
+
+        ctx.strokeStyle = red; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(-30, 3); ctx.lineTo(-33, 9); ctx.stroke();
+        ctx.fillStyle = red; ctx.beginPath(); ctx.arc(-33, 10, 2.5, 0, Math.PI * 2); ctx.fill();
+
+        ctx.strokeStyle = red; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(6, 7); ctx.lineTo(13, 19); ctx.moveTo(16, 6); ctx.lineTo(13, 19); ctx.stroke();
+        ctx.fillStyle = red; ctx.beginPath(); ctx.arc(13, 20, 5.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = darkCutout; ctx.beginPath(); ctx.arc(13, 20, 2.1, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = red;
+        ctx.beginPath();
+        ctx.moveTo(-36, 0);
+        ctx.quadraticCurveTo(-20, -10, 12, -10);
+        ctx.quadraticCurveTo(28, -9, 32, -1);
+        ctx.quadraticCurveTo(30, 8, 12, 9);
+        ctx.quadraticCurveTo(-18, 9, -36, 0);
+        ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = darkCutout;
+        ctx.beginPath(); ctx.moveTo(-6, -8); ctx.quadraticCurveTo(2, -15, 11, -8); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-24, -1); ctx.lineTo(18, -2); ctx.lineTo(17, 1.2); ctx.lineTo(-22, 1.5); ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = red;
+        ctx.beginPath(); ctx.moveTo(-8, -19); ctx.lineTo(20, -19); ctx.lineTo(24, -14); ctx.lineTo(-4, -14); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = darkRed; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-2, -14); ctx.lineTo(-5, -5); ctx.moveTo(16, -14); ctx.lineTo(13, -5); ctx.stroke();
+
+        ctx.fillStyle = '#F87171';
+        ctx.beginPath(); ctx.moveTo(-6, 3); ctx.lineTo(16, 3); ctx.lineTo(10, 11); ctx.lineTo(-11, 9); ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = red;
+        ctx.beginPath(); ctx.moveTo(32, -3.5); ctx.lineTo(39, 0); ctx.lineTo(32, 3.5); ctx.closePath(); ctx.fill();
+
+        const blade = Math.cos(propPhase);
+        ctx.strokeStyle = 'rgba(248,113,113,0.35)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(35, 0, 2.2, 19, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#FCA5A5'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(35, -18 * blade); ctx.lineTo(35, 18 * blade); ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function renderCanvasFrame(now) {
+        if (!Number.isFinite(cWidth) || !Number.isFinite(cHeight) || cWidth <= 10 || cHeight <= 10) {
+          requestAnimationFrame(renderCanvasFrame);
+          return;
+        }
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, cWidth, cHeight);
+
+        const padLeft = cWidth < 640 ? 22 : 28;
+        const padBottom = cWidth < 640 ? 22 : 26;
+        const originX = padLeft;
+        const originY = Math.max(40, cHeight - padBottom);
+        const plotW = Math.max(120, cWidth - padLeft - 16);
+        const plotH = Math.max(120, cHeight - padBottom - 16);
+
+        ctx.fillStyle = '#090B10';
+        ctx.fillRect(0, 0, cWidth, cHeight);
+
+        // Sunburst
+        ctx.save();
+        ctx.beginPath(); ctx.rect(originX, 0, cWidth - originX, originY); ctx.clip();
+        const spin = now * 0.00004;
+        const maxR = Math.hypot(cWidth, cHeight) * 1.2;
+        for (let i = 0; i < 24; i += 2) {
+          const a1 = spin + (i * Math.PI * 2) / 24;
+          const a2 = a1 + Math.PI / 24;
+          ctx.fillStyle = 'rgba(255,255,255,0.022)';
+          ctx.beginPath();
+          ctx.moveTo(originX, originY);
+          ctx.lineTo(originX + Math.cos(a1) * maxR, originY + Math.sin(a1) * maxR);
+          ctx.lineTo(originX + Math.cos(a2) * maxR, originY + Math.sin(a2) * maxR);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+
+        if (state.phase === 'FLYING') {
+          const gc = state.multiplier >= 10 ? 'rgba(219,39,119,0.34)' : state.multiplier >= 2 ? 'rgba(124,58,237,0.34)' : 'rgba(22,163,74,0.36)';
+          const gg = ctx.createRadialGradient(cWidth * 0.5, cHeight * 0.45, 10, cWidth * 0.5, cHeight * 0.45, Math.max(cWidth, cHeight) * 0.46);
+          gg.addColorStop(0, gc); gg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = gg; ctx.fillRect(0, 0, cWidth, cHeight);
+        }
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(originX, 8); ctx.lineTo(originX, originY); ctx.lineTo(cWidth - 8, originY); ctx.stroke();
+
+        const scrollOffset = state.phase === 'FLYING' ? state.elapsedSec * 28 : 0;
+        ctx.fillStyle = '#38BDF8';
+        for (let py = 18 + (scrollOffset % 44); py < originY - 8; py += 44) {
+          ctx.beginPath(); ctx.arc(originX * 0.5, py, 2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(203,213,225,0.42)';
+        for (let px = cWidth - 24 - (scrollOffset % 56); px > originX + 12; px -= 56) {
+          ctx.beginPath(); ctx.arc(px, originY + padBottom * 0.5, 2, 0, Math.PI * 2); ctx.fill();
+        }
+
+        if (state.phase === 'FLYING') {
+          const t = Number.isFinite(state.elapsedSec) ? Math.max(0, state.elapsedSec) : 0;
+          const base = Math.max(0, 1 - Math.exp(-t / 4.2));
+          const wx = t > 2 ? Math.sin(t * 1.15) * 0.03 * Math.min(1, (t - 2) / 4) : 0;
+          const wy = t > 2 ? Math.sin(t * 1.8) * 0.045 * Math.min(1, (t - 2) / 4) : 0;
+          const tx = originX + plotW * (0.06 + 0.72 * base + wx);
+          const ty = originY - plotH * (0.05 + 0.72 * Math.pow(base, 1.18) + wy);
+          const cpX = originX + (tx - originX) * 0.58;
+          const cpY = originY - (originY - ty) * 0.14;
+
+          const area = ctx.createLinearGradient(0, ty, 0, originY);
+          area.addColorStop(0, 'rgba(239,68,68,0.48)'); area.addColorStop(0.7, 'rgba(225,29,72,0.22)'); area.addColorStop(1, 'rgba(225,29,72,0.08)');
+          ctx.fillStyle = area;
+          ctx.beginPath(); ctx.moveTo(originX, originY); ctx.quadraticCurveTo(cpX, cpY, tx, ty); ctx.lineTo(tx, originY); ctx.closePath(); ctx.fill();
+          ctx.save();
+          ctx.shadowColor = 'rgba(239,68,68,0.75)'; ctx.shadowBlur = 10;
+          ctx.strokeStyle = '#EF4444'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(originX, originY); ctx.quadraticCurveTo(cpX, cpY, tx, ty); ctx.stroke();
+          ctx.restore();
+
+          const angle = Math.max(-0.46, Math.min(-0.12, Math.atan2(ty - cpY, tx - cpX)));
+          drawAircraft(ctx, tx + 18, ty - 10, angle, now * 0.036, cWidth < 640 ? 0.86 : 1.08);
+        } else if (state.phase === 'CRASHED') {
+          const ct = Number.isFinite(state.crashElapsedSec) ? Math.max(0, state.crashElapsedSec) : 0;
+          const base = Math.max(0, 1 - Math.exp(-ct / 4.2));
+          const sx = originX + plotW * (0.06 + 0.72 * base);
+          const sy = originY - plotH * (0.05 + 0.72 * Math.pow(base, 1.18));
+          const flyT = Math.max(0, (now - state.crashAnimStart) / 1000);
+          if (flyT < 0.7) {
+            const dist = Math.pow(flyT, 1.25) * 1400;
+            const px = sx + 18 + Math.cos(-0.42) * dist;
+            const py = sy - 10 + Math.sin(-0.42) * dist;
+            if (px < cWidth + 120 && py > -120) drawAircraft(ctx, px, py, -0.42, now * 0.04, cWidth < 640 ? 0.86 : 1.08);
+          }
+        } else {
+          drawAircraft(ctx, originX + 46, originY - 26, -0.1, now * 0.025, cWidth < 640 ? 0.86 : 1.05);
+        }
+
+        ctx.restore();
+        requestAnimationFrame(renderCanvasFrame);
+      }
+
+      // --- Round Loop ---
+      function startWaiting(rid) {
+        state.roundId = rid;
+        state.phase = 'WAITING';
+        state.multiplier = 1.0;
+        state.countdownSec = WAIT_SEC;
+        state.fullRoster = generatePlayers(rid);
+        state.revealedCount = Math.min(state.fullRoster.length, 140 + Math.floor(Math.random() * 120));
+        state.livePlayers = state.fullRoster.slice(state.fullRoster.length - state.revealedCount);
+        prepareSeed(rid);
+
+        state.slots.forEach((s) => {
+          if (s.status === 'cashed_out') {
+            s.status = 'idle'; s.activeStake = 0; s.cashMult = null; s.payout = null;
+          }
+          if (s.status === 'queued') syncUserFeedRow(s);
+          else if (s.status === 'idle' && s.mode === 'auto' && s.autoBet && state.balance >= s.stake) {
+            placeBet(s);
+          }
+        });
+
+        renderFeed();
+        renderBetPanels();
+
+        const hud = document.getElementById('centerHud');
+        hud.innerHTML = `
+          <svg viewBox="0 0 80 80" width="72" height="72" style="color:#f43f5e;margin-bottom:12px;animation:spinProp 1.1s linear infinite;" fill="none">
+            <path d="M18 22C24 14 32 10 40 10M62 58C56 66 48 70 40 70" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity="0.7" />
+            <path d="M25 28C29 22 34 19 40 19M55 52C51 58 46 61 40 61" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.45" />
+            <path d="M40 35C44 21 47 11 40 11C33 11 36 21 40 35ZM40 45C36 59 33 69 40 69C47 69 44 59 40 45Z" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round" />
+            <circle cx="40" cy="40" r="4.5" stroke="currentColor" stroke-width="2.8" fill="#090B10" />
+          </svg>
+          <div class="wait-label">Waiting for next round</div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:100%"></div></div>
+        `;
+
+        const start = performance.now();
+        let lastRosterTick = 0;
+        const timer = setInterval(() => {
+          const now = performance.now();
+          const elapsed = (now - start) / 1000;
+          const rem = Math.max(0, WAIT_SEC - elapsed);
+          state.countdownSec = rem;
+          const fill = document.getElementById('progressFill');
+          if (fill) fill.style.width = ((rem / WAIT_SEC) * 100) + '%';
+
+          if (now - lastRosterTick >= 180 && state.revealedCount < state.fullRoster.length) {
+            lastRosterTick = now;
+            const progress = Math.min(1, elapsed / (WAIT_SEC - 0.4));
+            const eased = Math.pow(progress, 0.85);
+            const jitterStep = 25 + Math.floor(Math.random() * 110);
+            const targetCount =
+              progress >= 1
+                ? state.fullRoster.length
+                : Math.min(
+                    state.fullRoster.length,
+                    Math.max(state.revealedCount + jitterStep, Math.floor(state.fullRoster.length * (0.03 + 0.97 * eased)))
+                  );
+            if (targetCount > state.revealedCount) {
+              state.revealedCount = targetCount;
+              const userRows = state.livePlayers.filter((p) => p.isUser);
+              const slice = state.fullRoster.slice(state.fullRoster.length - targetCount);
+              state.livePlayers = userRows.length > 0 ? [...userRows, ...slice] : slice;
+              renderFeed();
+            }
+          }
+
+          if (rem <= 0) {
+            clearInterval(timer);
+            startFlight();
+          }
+        }, 50);
+      }
+
+      function startFlight() {
+        if (state.revealedCount < state.fullRoster.length) {
+          state.revealedCount = state.fullRoster.length;
+          const userRows = state.livePlayers.filter((p) => p.isUser);
+          state.livePlayers = userRows.length > 0 ? [...userRows, ...state.fullRoster] : state.fullRoster;
+          renderFeed();
+        }
+        const seed = state.upcomingSeed;
+        const targetCrash = seed.crashPoint;
+        state.slots.forEach((s) => {
+          if (s.status === 'queued') s.status = 'active';
+          else { s.status = 'idle'; s.activeStake = 0; s.cashMult = null; s.payout = null; }
+        });
+
+        state.phase = 'FLYING';
+        state.multiplier = 1.0;
+        state.elapsedSec = 0;
+        sound.takeoff();
+        renderBetPanels();
+
+        const t0 = performance.now();
+        let lastFeedDraw = 0;
+        function step(now) {
+          const sec = Math.max(0, (now - t0) / 1000);
+          const m = multAt(sec);
+
+          if (now - lastFeedDraw >= 150) {
+            lastFeedDraw = now;
+            let feedDirty = false;
+            for (let i = 0; i < state.livePlayers.length; i++) {
+              const p = state.livePlayers[i];
+              if (!p.isUser && p.cashedAt === null && m >= p.target && p.target < targetCrash) {
+                p.cashedAt = p.target;
+                p.payout = Math.round(p.stake * p.target * 100) / 100;
+                feedDirty = true;
+              }
+            }
+            if (feedDirty) renderFeed();
+          }
+
+          state.slots.forEach((s) => {
+            if (s.status === 'active' && s.autoCash && m >= s.autoMult && s.autoMult <= targetCrash) {
+              cashOut(s, s.autoMult);
+            }
+          });
+
+          if (m >= targetCrash) {
+            state.multiplier = targetCrash;
+            state.elapsedSec = timeForMult(targetCrash);
+            state.crashElapsedSec = state.elapsedSec;
+            state.crashAnimStart = performance.now();
+            state.phase = 'CRASHED';
+            sound.crash();
+            document.getElementById('centerHud').innerHTML = `
+              <div class="flew-label">Flew Away!</div>
+              <div class="mult-readout" style="color:#f43f5e;">${targetCrash.toFixed(2)}x</div>
+            `;
+
+            state.slots.forEach((s) => {
+              if (s.status === 'active') {
+                state.myBets.unshift({
+                  roundId: state.roundId,
+                  stake: s.activeStake,
+                  cashedOutAt: null,
+                  crashPoint: targetCrash,
+                  payout: 0,
+                  won: false
+                });
+                s.status = 'idle'; s.activeStake = 0;
+              }
+            });
+            saveMyBets();
+
+            state.history.unshift({
+              id: state.roundId,
+              crashPoint: targetCrash,
+              sSeed: seed.sSeed,
+              sHash: seed.sHash,
+              clientSeed: state.clientSeed,
+              nonce: seed.nonce,
+              combinedHash: seed.combinedHash
+            });
+            if (state.history.length > 50) state.history.pop();
+
+            renderHistory();
+            renderBetPanels();
+            renderFeed();
+
+            setTimeout(() => startWaiting(state.roundId + 1), CRASH_PAUSE);
+            return;
+          }
+
+          state.multiplier = m;
+          state.elapsedSec = sec;
+          document.getElementById('centerHud').innerHTML = `<div class="mult-readout" style="color:#ffffff;">${m.toFixed(2)}x</div>`;
+          updateLiveCashoutLabels();
+          requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+
+      // --- Modals & Events ---
+      function openFairModal(round) {
+        document.getElementById('clientSeedInput').value = state.clientSeed;
+        const sec = document.getElementById('roundAuditSection');
+        if (round) {
+          sec.style.display = 'flex';
+          document.getElementById('auditRoundTitle').textContent = 'Round #' + round.id + ' Audit';
+          document.getElementById('auditCrashMult').textContent = 'Crashed at ' + round.crashPoint.toFixed(2) + 'x';
+          document.getElementById('auditServerSeed').textContent = round.sSeed;
+          document.getElementById('auditDigest').textContent = round.combinedHash;
+        } else {
+          sec.style.display = 'none';
+        }
+        document.getElementById('fairModal').classList.add('open');
+      }
+
+      document.getElementById('openFairBtn').onclick = () => openFairModal(state.history[0]);
+      document.getElementById('closeFairBtn').onclick = () => document.getElementById('fairModal').classList.remove('open');
+      document.getElementById('saveClientSeedBtn').onclick = () => {
+        state.clientSeed = document.getElementById('clientSeedInput').value.trim() || 'pilot-7f3a9c2e';
+        localStorage.setItem('aviator_sa_seed', state.clientSeed);
+        document.getElementById('saveClientSeedBtn').textContent = 'Saved';
+        setTimeout(() => { document.getElementById('saveClientSeedBtn').textContent = 'Save Seed'; }, 1500);
+      };
+
+      document.getElementById('toggleSoundBtn').onclick = () => {
+        sound.muted = !sound.muted;
+        if (sound.muted) sound.stopMusic();
+        else sound.startMusic();
+        document.getElementById('toggleSoundBtn').textContent = sound.muted ? 'Sound: Muted' : 'Sound: On';
+      };
+
+      window.addEventListener('pointerdown', () => sound.unlockAndStart(), { passive: true });
+      window.addEventListener('keydown', () => sound.unlockAndStart(), { passive: true });
+
+      document.getElementById('expandHistBtn').onclick = () => {
+        state.expandHistory = !state.expandHistory;
+        document.getElementById('expandHistBtn').textContent = state.expandHistory ? 'Less' : 'More';
+        renderHistory();
+      };
+
+      document.getElementById('feedList').addEventListener('scroll', () => {
+        if (state.activeTab === 'all') renderVirtualAllRows();
+      });
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.activeTab = btn.dataset.tab;
+          document.getElementById('feedList').scrollTop = 0;
+          renderFeed();
+        };
+      });
+
+      document.getElementById('betGrid').addEventListener('click', (e) => {
+        const target = e.target.closest('[data-action]');
+        if (!target) return;
+        const slot = state.slots[Number(target.dataset.slot) - 1];
+        const act = target.dataset.action;
+        if (act === 'mode') {
+          slot.mode = target.dataset.val;
+          renderBetPanels();
+        } else if (act === 'step') {
+          slot.stake = Math.max(1, Math.min(100000, slot.stake + Number(target.dataset.delta)));
+          renderBetPanels();
+        } else if (act === 'preset') {
+          slot.stake = Number(target.dataset.val);
+          renderBetPanels();
+        } else if (act === 'toggleAutoBet') {
+          slot.autoBet = !slot.autoBet;
+          renderBetPanels();
+        } else if (act === 'toggleAutoCash') {
+          slot.autoCash = !slot.autoCash;
+          renderBetPanels();
+        } else if (act === 'cta') {
+          if (slot.status === 'active' && state.phase === 'FLYING') cashOut(slot, state.multiplier);
+          else if (slot.status === 'queued') cancelBet(slot);
+          else placeBet(slot);
+        }
+      });
+
+      document.getElementById('betGrid').addEventListener('input', (e) => {
+        const target = e.target;
+        if (!target.dataset || !target.dataset.action) return;
+        const slot = state.slots[Number(target.dataset.slot) - 1];
+        if (target.dataset.action === 'stakeInput') {
+          const v = parseFloat(target.value);
+          if (!Number.isNaN(v)) slot.stake = Math.max(1, Math.min(100000, Math.round(v * 100) / 100));
+        } else if (target.dataset.action === 'autoMultInput') {
+          const clean = target.value.replace(/[^\d.]/g, '');
+          if (clean !== target.value) target.value = clean;
+          const v = parseFloat(clean);
+          if (!Number.isNaN(v) && v >= 1.01) {
+            slot.autoMult = Math.min(1000, Math.round(v * 100) / 100);
+          }
+        }
+      });
+
+      document.getElementById('betGrid').addEventListener('focusout', (e) => {
+        const target = e.target;
+        if (!target.dataset || target.dataset.action !== 'autoMultInput') return;
+        const slot = state.slots[Number(target.dataset.slot) - 1];
+        const v = parseFloat(target.value);
+        const finalVal = Number.isNaN(v)
+          ? slot.autoMult
+          : Math.max(1.01, Math.min(1000, Math.round(v * 100) / 100));
+        slot.autoMult = finalVal;
+        target.value = finalVal.toFixed(2);
+      });
+
+      // Boot
+      saveBalance();
+      renderHistory();
+      renderBetPanels();
+      requestAnimationFrame(renderCanvasFrame);
+      startWaiting(1042);
+    })();
+  </script>
+</body>
+</html>
